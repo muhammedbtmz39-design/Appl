@@ -1,0 +1,155 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { 
+  StyleSheet, View, Text, TouchableOpacity, SafeAreaView, 
+  StatusBar, Animated, ScrollView, Image 
+} from 'react-native';
+
+export default function App() {
+  const [isConnected, setIsConnected] = useState(false);
+  const [isMuted, setIsMuted] = useState(false);
+  
+  // Animasyon değerleri
+  const waveAnims = [useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current, useRef(new Animated.Value(0)).current];
+
+  // Ses dalgası animasyonu
+  useEffect(() => {
+    if (isConnected && !isMuted) {
+      const animate = (anim, delay) => {
+        Animated.loop(
+          Animated.sequence([
+            Animated.delay(delay),
+            Animated.timing(anim, { toValue: 1, duration: 400, useNativeDriver: true }),
+            Animated.timing(anim, { toValue: 0, duration: 400, useNativeDriver: true }),
+          ])
+        ).start();
+      };
+      waveAnims.forEach((anim, i) => animate(anim, i * 150));
+    } else {
+      waveAnims.forEach(anim => anim.stopAnimation());
+    }
+  }, [isConnected, isMuted]);
+
+  return (
+    <SafeAreaView style={styles.container}>
+      <StatusBar barStyle="light-content" />
+      
+      {/* Üst Bar */}
+      <View style={styles.header}>
+        <View>
+          <Text style={styles.greeting}>Hoş geldin,</Text>
+          <Text style={styles.userName}>Kullanıcı #2104</Text>
+        </View>
+        <View style={styles.avatarMini}><Text style={{color: '#fff'}}>K</Text></View>
+      </View>
+
+      {/* Ana Panel (Cam Efekti) */}
+      <View style={styles.mainCard}>
+        <Text style={styles.roomTitle}>Genel Sohbet Odası</Text>
+        <Text style={styles.participantCount}>3 Kişi Çevrimiçi</Text>
+
+        {/* Ses Dalgaları */}
+        <View style={styles.waveContainer}>
+          {waveAnims.map((anim, i) => (
+            <Animated.View key={i} style={[styles.waveBar, {
+              transform: [{ scaleY: anim.interpolate({ inputRange: [0, 1], outputRange: [1, 3] }) }],
+              opacity: isConnected ? 1 : 0.3
+            }]} />
+          ))}
+        </View>
+
+        {/* Profil İkonları */}
+        <View style={styles.userList}>
+          {['A', 'B', 'C'].map((u, i) => (
+            <View key={i} style={styles.userCircle}>
+              <Text style={{color: '#bb86fc', fontWeight: 'bold'}}>{u}</Text>
+              {i === 0 && <View style={styles.onlineDot} />}
+            </View>
+          ))}
+        </View>
+      </View>
+
+      {/* Alt Kontroller */}
+      <View style={styles.controls}>
+        <TouchableOpacity 
+          style={[styles.circleBtn, isMuted && styles.activeBtn]} 
+          onPress={() => setIsMuted(!isMuted)}
+        >
+          <Text style={{fontSize: 20}}>{isMuted ? '🔇' : '🎤'}</Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity 
+          style={[styles.joinBtn, isConnected ? styles.leaveBtn : styles.startBtn]}
+          onPress={() => setIsConnected(!isConnected)}
+        >
+          <Text style={styles.joinBtnText}>
+            {isConnected ? "AYRIL" : "ODAYA KATIL"}
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity style={styles.circleBtn}>
+          <Text style={{fontSize: 20}}>⚙️</Text>
+        </TouchableOpacity>
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#0A0A0A' },
+  header: { flexDirection: 'row', justifyContent: 'space-between', padding: 25, alignItems: 'center' },
+  greeting: { color: '#666', fontSize: 14 },
+  userName: { color: '#fff', fontSize: 20, fontWeight: 'bold' },
+  avatarMini: { width: 45, height: 45, borderRadius: 23, backgroundColor: '#1e1e1e', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#333' },
+  
+  mainCard: {
+    margin: 20,
+    padding: 30,
+    backgroundColor: '#161616',
+    borderRadius: 30,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#222',
+  },
+  roomTitle: { color: '#fff', fontSize: 22, fontWeight: 'bold' },
+  participantCount: { color: '#bb86fc', marginTop: 5, fontSize: 14 },
+  
+  waveContainer: { flexDirection: 'row', height: 100, alignItems: 'center', marginVertical: 40 },
+  waveBar: { width: 10, height: 20, backgroundColor: '#bb86fc', marginHorizontal: 5, borderRadius: 5 },
+  
+  userList: { flexDirection: 'row', marginTop: 10 },
+  userCircle: { width: 40, height: 40, borderRadius: 20, backgroundColor: '#222', justifyContent: 'center', alignItems: 'center', marginHorizontal: -5, borderWidth: 2, borderColor: '#161616' },
+  onlineDot: { position: 'absolute', bottom: 0, right: 0, width: 10, height: 10, borderRadius: 5, backgroundColor: '#4CAF50', borderWidth: 2, borderColor: '#161616' },
+
+  controls: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'center', paddingBottom: 40 },
+  circleBtn: { width: 60, height: 60, borderRadius: 30, backgroundColor: '#1e1e1e', justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: '#333' },
+  activeBtn: { backgroundColor: '#cf6679', borderColor: '#cf6679' },
+  joinBtn: { height: 65, paddingHorizontal: 40, borderRadius: 35, justifyContent: 'center', alignItems: 'center', elevation: 10 },
+  startBtn: { backgroundColor: '#bb86fc' },
+  leaveBtn: { backgroundColor: '#cf6679' },
+  joinBtnText: { color: '#000', fontWeight: '900', fontSize: 16, letterSpacing: 1.5 }
+});
+{
+  "expo": {
+    "name": "Sesli Chat",
+    "slug": "sesli-chat-app",
+    "version": "1.0.0",
+    "android": {
+      "package": "com.kullaniciadin.seslichat"
+    }
+  }
+}
+{
+  "name": "sesli-chat-app",
+  "version": "1.0.0",
+  "main": "node_modules/expo/AppEntry.js",
+  "scripts": {
+    "start": "expo start",
+    "android": "expo run:android",
+    "ios": "expo run:ios"
+  },
+  "dependencies": {
+    "expo": "~50.0.0",
+    "react": "18.2.0",
+    "react-native": "0.73.4"
+  }
+}
